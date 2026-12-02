@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -46,13 +46,13 @@ def test_{{ target }}_field_lifecycle(generated: ModuleType, name: str, key: str
         "test", "Generated extension test",
         pystac.Extent(
             pystac.SpatialExtent([-180, -90, 180, 90]),
-            pystac.TemporalExtent([[datetime(2026, 1, 1, tzinfo=timezone.utc), None]]),
+            pystac.TemporalExtent([[datetime(2026, 1, 1, tzinfo=UTC), None]]),
         ),
     )
 {% elif target == 'catalog' %}
     owner = pystac.Catalog("test", "Generated extension test")
 {% else %}
-    owner = pystac.Item("test", None, None, datetime(2026, 1, 1, tzinfo=timezone.utc), {})
+    owner = pystac.Item("test", None, None, datetime(2026, 1, 1, tzinfo=UTC), {})
 {% endif %}
 {% if target == 'asset' %}
     obj = pystac.Asset("https://example.org/data.tif")

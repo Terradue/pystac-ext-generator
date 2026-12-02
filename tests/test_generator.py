@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from types import GenericAlias, ModuleType
 from typing import Any, get_type_hints
@@ -54,7 +54,7 @@ def module(
 
 def item() -> pystac.Item:
     """Create an item with a fixed acquisition time."""
-    return pystac.Item("test", None, None, datetime(2026, 1, 1, tzinfo=timezone.utc), {})
+    return pystac.Item("test", None, None, datetime(2026, 1, 1, tzinfo=UTC), {})
 
 
 def collection() -> pystac.Collection:
@@ -64,7 +64,7 @@ def collection() -> pystac.Collection:
         "test",
         pystac.Extent(
             pystac.SpatialExtent([-180, -90, 180, 90]),
-            pystac.TemporalExtent([[datetime(2026, 1, 1, tzinfo=timezone.utc), None]]),
+            pystac.TemporalExtent([[datetime(2026, 1, 1, tzinfo=UTC), None]]),
         ),
     )
 
