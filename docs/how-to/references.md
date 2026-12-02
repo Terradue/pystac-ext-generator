@@ -65,6 +65,30 @@ using the bundled schema. Without that flag, normal full-object validation stays
 with PySTAC and its schema resolver; nested union decoding embeds the schema only
 when it needs it. The root `$id` remains the registration identifier.
 
+## Standard meta-schemas
+
+The supported extension schema dialects are draft-07, 2019-09, and 2020-12.
+References to their official meta-schemas and vocabulary schemas resolve offline
+using the registry installed with `jsonschema`. HTTP and HTTPS spellings are
+normalized to the canonical resource URI, preserving pointer and anchor fragments.
+No `--reference` mapping is needed for these standard resources.
+
+For example, a 2020-12 schema can declare a field containing another JSON Schema:
+
+```json
+{
+  "$ref": "https://json-schema.org/draft/2020-12/schema"
+}
+```
+
+Standard references remain URI references in the generated validation schema.
+They are not flattened into application schemas: this preserves the recursive
+and dynamic scope required by the 2019-09 and 2020-12 meta-schemas. Explicit
+`--reference` mappings for the requested resource URI still take precedence.
+
+This does not enable draft-03, draft-04, or draft-06 extension generation, nor
+application-defined `$recursiveRef` or `$dynamicRef`. Those remain unsupported.
+
 ## Regenerate reproducibly
 
 Keep the source schema and referenced files under version control, use offline

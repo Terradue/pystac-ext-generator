@@ -23,6 +23,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Resolve standard draft-07, 2019-09, and 2020-12 meta-schema and vocabulary
+  references through `jsonschema`'s offline registry. Preserve recursive and
+  dynamic meta-schema semantics instead of inlining them or fetching HTTP URLs
+  that can return HTTP 403. Accept HTTP/HTTPS aliases and URI fragments.
+- Keep draft-03, draft-04, and draft-06 generation unsupported.
+- Align UTC and `Required` imports in generated code and test fixtures with
+  the project's Python 3.11 minimum version and lint rules.
+
 ### Added
 
 - Generate pytest tests for extension registration and field null/removal behavior

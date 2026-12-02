@@ -255,6 +255,9 @@ This is a generic property-wrapper generator, **not a replacement for every
 handwritten semantic helper in PySTAC**.
 
 - Supports JSON Schema draft-07, 2019-09, and 2020-12; omitted dialect means 2020-12.
+  Official meta-schema and vocabulary references for these drafts resolve offline
+  through jsonschema's registry, preserving their recursive/dynamic scope.
+  HTTP/HTTPS aliases and fragments are supported. Older drafts remain unsupported.
 - Scalar types, arrays, typed maps, nullable unions, and scalar enums/consts become
   Python annotations (`Literal` for enums). Nested records become generated classes;
   open-ended objects remain dictionaries. Dates remain strings.

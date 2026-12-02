@@ -75,7 +75,10 @@ Errors produce a nonzero exit status, including invalid schemas, missing externa
 resources, unsupported reference scopes, and fields that cannot be discovered.
 
 The generator supports JSON Schema draft-07, 2019-09, and 2020-12. If `$schema`
-is absent, validation uses draft 2020-12. See [limitations](../explanation/architecture.md#limitations)
+is absent, validation uses draft 2020-12. Official meta-schema and vocabulary
+references for these drafts resolve offline, including HTTP/HTTPS aliases and
+fragments. Older drafts remain unsupported. See [standard meta-schemas](../how-to/references.md#standard-meta-schemas)
+and [limitations](../explanation/architecture.md#limitations)
 for unsupported constructs.
 
 With `--output project`, the generated layout is:

@@ -99,8 +99,11 @@ resolution and network behavior are separate from the embedded validator.
   can be selected. Inspect raw properties or fix the data before decoding again.
 - Heterogeneous pattern-property maps and tuple arrays remain raw JSON values
   with warnings. Dynamic property names do not become named accessors.
-- Nested `$id` scopes, named anchors, `$dynamicRef`, `$recursiveRef`, and mixed
-  schema dialects in bundles are rejected.
+- Application-defined named anchors, `$dynamicRef`, `$recursiveRef`, and mixed
+  schema dialects in bundles are unsupported. Official meta-schema references
+  use jsonschema's offline registry, which preserves their recursive/dynamic scope.
+- Extension generation supports draft-07, 2019-09, and 2020-12; older drafts are
+  rejected.
 - Domain-specific calculations, migrations, and custom semantic helpers are not
   generated. Nested Band records can be modeled, but Band-level attachment helpers
   are not generated.
