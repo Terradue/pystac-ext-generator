@@ -32,6 +32,7 @@ from jsonschema.exceptions import SchemaError as JSONSchemaError
 from jsonschema.validators import validator_for
 
 from .bundle import bundle, fetch_http, json_graph
+from .dialects import canonical_dialect
 from .models import ModelBuilder, pascal
 from .schema import Schema, SchemaError, identifier
 
@@ -206,17 +207,7 @@ def _validate_document(document: dict[str, Any]) -> None:
         validator_for(document).check_schema(document)
     except JSONSchemaError as exc:
         raise SchemaError(f"Invalid JSON Schema: {exc.message}") from exc
-    declared_dialect = document.get(
-        "$schema", "https://json-schema.org/draft/2020-12/schema"
-    ).rstrip("#")
-    supported = {
-        "http://json-schema.org/draft-07/schema",
-        "https://json-schema.org/draft-07/schema",
-        "https://json-schema.org/draft/2019-09/schema",
-        "https://json-schema.org/draft/2020-12/schema",
-    }
-    if declared_dialect not in supported:
-        raise SchemaError(f"Unsupported JSON Schema dialect: {declared_dialect}")
+    canonical_dialect(document.get("$schema", "https://json-schema.org/draft/2020-12/schema"))
 
 
 def _class_name(document: dict[str, Any], fields: Sequence[Field], prefix: str | None) -> str:

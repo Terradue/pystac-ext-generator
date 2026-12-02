@@ -159,3 +159,23 @@ def test_recursive_union_branches_use_their_own_schema_root(include_validation: 
     extension.tree = {"child": {"label": "invalid"}}
     with pytest.raises(ValueError, match="no unique representation"):
         _ = extension.tree
+
+
+@pytest.mark.parametrize("scheme", ["http", "https"])
+def test_draft7_meta_schema_references_resolve_without_network(scheme: str) -> None:
+    document = custom({"demo:schema": {"$ref": f"{scheme}://json-schema.org/draft-07/schema#"}})
+    with patch("pystac_ext_generator.generator.fetch_http") as fetch:
+        resolved = bundle(document)
+    fetch.assert_not_called()
+    field = resolved["properties"]["properties"]["properties"]["demo:schema"]
+    validator = jsonschema.Draft7Validator(json_graph(field))
+    validator.validate({"type": "string"})
+    with pytest.raises(jsonschema.ValidationError):
+        validator.validate({"type": "invalid-type"})
+
+
+def test_explicit_meta_schema_resource_takes_precedence() -> None:
+    uri = "http://json-schema.org/draft-07/schema"
+    document = custom({"demo:value": {"$ref": uri + "#"}})
+    resolved = bundle(document, documents={uri: {"type": "integer"}})
+    assert resolved["properties"]["properties"]["properties"]["demo:value"] == {"type": "integer"}
