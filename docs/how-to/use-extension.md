@@ -81,7 +81,8 @@ changes to the original object do not change the assigned copy.
 From the repository checkout, generate the included View schema:
 
 ```bash
-pystac-ext-generator tests/fixtures/view.json -o view_extension.py
+pystac-ext-generator tests/fixtures/view.json -o view-extension
+export PYTHONPATH=view-extension/src/pystac/extensions
 ```
 
 ```python
@@ -89,7 +90,7 @@ from datetime import datetime, timezone
 
 import pystac
 
-from view_extension import ViewGeometryExtension
+from view import ViewGeometryExtension
 
 collection = pystac.Collection(
     id="view-example",

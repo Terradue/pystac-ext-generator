@@ -12,15 +12,15 @@ value classes following PySTAC Render conventions.
 
 ## Install and run
 
-Requires Python 3.10+.
+Requires Python 3.11+.
 
 ```bash
 python -m pip install -e '.[test]'
-pystac-ext-generator tests/fixtures/view.json -o view_extension.py
+pystac-ext-generator tests/fixtures/view.json -o view-extension
 # Or use a URL:
 pystac-ext-generator \
   https://stac-extensions.github.io/view/v1.1.0/schema.json \
-  -o view_extension.py
+  -o view-extension
 ```
 
 For uv: `uv sync --extra test`, then `uv run pystac-ext-generator ...`.
@@ -29,7 +29,7 @@ For Hatch: `hatch run test`.
 ```python
 from datetime import datetime, timezone
 import pystac
-from view_extension import ViewGeometryExtension
+from view import ViewGeometryExtension
 
 item = pystac.Item(
     id="example", geometry=None, bbox=None,
@@ -43,19 +43,19 @@ assert item.properties["view:off_nadir"] == 15.0
 ```
 
 Generated modules are lean by default: Themes, for example, requires only
-`pystac>=1.12,<2`, with no embedded schema or JSON Schema validator. Use PySTAC's
+`pystac>=1.15.2,<2`, with no embedded schema or JSON Schema validator. Use PySTAC's
 `item.validate()` for the registered schema; its normal resolver may fetch schemas.
 To retain standalone offline extension validation, generate with:
 
 ```bash
-pystac-ext-generator schema.json --include-validation -o extension.py
+pystac-ext-generator schema.json --include-validation -o extension
 ```
 
 This adds the original (or bundled) `SCHEMA` and `extension.validate()` and requires
-`jsonschema>=4.23,<5`. Nested unions also require jsonschema and the embedded schema
+`jsonschema>=4.26.0,<5`. Nested unions also require jsonschema and the embedded schema
 when choosing the correct wrapper depends on schema validation, even without this
 flag. Wide nested factories use schema-generated typed keyword dictionaries and
-require `typing-extensions>=4.12,<5` on Python 3.10+. Generated modules do not import
+require `typing-extensions>=4.16.0,<5` on Python 3.11+. Generated modules do not import
 the generator, Click, Jinja2, or Ruff.
 
 Ruff formats emitted source and normalizes its imports during generation. The
@@ -92,13 +92,14 @@ Automatic registration in PySTAC's global accessor/hook registry is not performe
 
 ```text
 pystac-ext-generator SCHEMA [OPTIONS]
-  -o, --output FILE       Write a module (default: stdout)
+  -o, --output DIRECTORY       Write a project directory (default: module on stdout)
   --prefix PREFIX        Select namespace, without the colon
   --reference URI=FILE   Repeat for offline external schema mappings
-  --resolve-external    Fetch and bundle external HTTP(S) schemas
+  --resolve-external    Compatibility flag; external fetching is automatic
   --include-validation  Embed an offline extension validator and its schema
   --strict              Fail on generation warnings
-  --force               Allow overwriting an existing output file
+  --force               Allow overwriting generated files
+  --extension-version   Override the extension version inferred from $id
   --version
 ```
 
@@ -142,7 +143,7 @@ become `Any`. Enable HTTP fetching explicitly:
 ```bash
 pystac-ext-generator \
   https://stac-extensions.github.io/storage/v2.0.0/schema.json \
-  --resolve-external -o storage_extension.py
+  --resolve-external -o storage-extension
 ```
 
 For reproducible/offline operation, map each external canonical URL to a local file:
@@ -152,12 +153,14 @@ pystac-ext-generator tests/fixtures/storage.json \
   --reference 'https://stac-extensions.github.io/storage/v2.0.0/platforms/aws-s3.json=tests/fixtures/platforms/aws-s3.json' \
   --reference 'https://stac-extensions.github.io/storage/v2.0.0/platforms/custom-s3.json=tests/fixtures/platforms/custom-s3.json' \
   --reference 'https://stac-extensions.github.io/storage/v2.0.0/platforms/ms-azure.json=tests/fixtures/platforms/ms-azure.json' \
-  -o storage_extension.py
+  -o storage-extension
 ```
 
 Relative external references resolve against the schema's canonical `$id`, not the
-local filename. Bundling preserves cyclic references, has a 100-document limit,
-and embeds external schemas. Referenced documents must use the same dialect.
+local filename. Bundling resolves application references eagerly and preserves
+cycles. Missing HTTP(S) resources are fetched automatically; `--resolve-external`
+is retained for compatibility. Application documents must use the same dialect.
+Standard meta-schema references remain URIs for jsonschema's offline registry.
 HTTP operations use a 30-second timeout. Use trusted schema sources.
 
 ## Nested value classes (0.2)
@@ -165,11 +168,11 @@ HTTP operations use a 30-second timeout. Use trusted schema sources.
 Generate the Render example directly from the included upstream schema:
 
 ```bash
-pystac-ext-generator tests/fixtures/render.json -o render_extension.py
+pystac-ext-generator tests/fixtures/render.json -o render-extension
 ```
 
 ```python
-from render_extension import Render, RenderingExtension
+from render import Render, RenderingExtension
 
 ext = RenderingExtension.ext(item, add_if_missing=True)
 ext.renders = {
@@ -246,7 +249,8 @@ Path("my_extension.py").write_text(source)
 It follows `allOf`/`anyOf`/`oneOf`, common STAC double-negation asset patterns, and
 summary requirements. It does not turn unrelated unused definitions into fields.
 `models.py` builds the nested class graph and conversion plans.
-`bundle.py` makes external references local. `generator.py` builds the template
+`bundle.py` resolves application references and preserves standard meta-schema URIs.
+`dialects.py` identifies supported dialects and canonical standard resources. `generator.py` builds the template
 context and checks Python syntax. `templates/extension.py.j2` and `templates/models.py.j2` own generated code.
 
 ## Scope and deliberate limits
@@ -255,6 +259,9 @@ This is a generic property-wrapper generator, **not a replacement for every
 handwritten semantic helper in PySTAC**.
 
 - Supports JSON Schema draft-07, 2019-09, and 2020-12; omitted dialect means 2020-12.
+  Official meta-schema and vocabulary references for these drafts resolve offline
+  through jsonschema's registry, preserving their recursive/dynamic scope.
+  HTTP/HTTPS aliases and fragments are supported. Older drafts remain unsupported.
 - Scalar types, arrays, typed maps, nullable unions, and scalar enums/consts become
   Python annotations (`Literal` for enums). Nested records become generated classes;
   open-ended objects remain dictionaries. Dates remain strings.
@@ -273,8 +280,9 @@ handwritten semantic helper in PySTAC**.
   their values; heterogeneous `patternProperties` maps remain raw and produce a warning.
   Tuple arrays retain raw members with a warning. Band-level STAC attachment helpers
   are not generated, though declared nested band record fields can become value classes.
-- Nested `$id` scopes, named-anchor references, `$dynamicRef`, `$recursiveRef`, and
-  mixed-dialect bundles are rejected. Normalize these before generation.
+- Application-defined named-anchor references, `$dynamicRef`, `$recursiveRef`, and
+  mixed-dialect bundles remain unsupported. Standard meta-schema references use
+  jsonschema's offline registry to retain their recursive/dynamic semantics.
 - The input must be the full extension schema. The optional embedded validator
   validates that complete document.
   Standalone field-definition fragments do not establish STAC applicability.
@@ -298,8 +306,16 @@ Vendored upstream schemas keep tests offline. View, File, Scientific, and bundle
 Storage, plus Render, have integration tests; Projection explicitly tests the diagnostic for
 unbundled external references. See `tests/fixtures/README.md` for provenance.
 
-GitHub Actions covers Python 3.10–3.14; tests run locally on Python 3.12.
+GitHub Actions covers Python 3.11–3.15; tests run locally on Python 3.12.
 
 ## License
 
 [![Apache License, Version 2.0](https://img.shields.io/badge/license-Apache%20License%202.0-blue)](https://www.apache.org/licenses/LICENSE-2.0)
+
+When using `--output`, source lives under `src/pystac/extensions` in that
+project, alongside `__about__.py` (the schema version) and an empty `py.typed`.
+Tests live under `tests`; run `python -m pytest view-extension/tests`.
+For the direct imports above, add the generated `src/pystac/extensions`
+directory to `PYTHONPATH`. The Python `generate()` API still returns a single
+module; `generate_project()` returns all project files keyed by relative paths.
+Use `--extension-version` when the schema `$id` has no `/vX.Y.Z/` segment.

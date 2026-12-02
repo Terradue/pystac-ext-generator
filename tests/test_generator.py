@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from types import GenericAlias, ModuleType
 from typing import Any, get_type_hints
@@ -54,7 +54,7 @@ def module(
 
 def item() -> pystac.Item:
     """Create an item with a fixed acquisition time."""
-    return pystac.Item("test", None, None, datetime(2026, 1, 1, tzinfo=timezone.utc), {})
+    return pystac.Item("test", None, None, datetime(2026, 1, 1, tzinfo=UTC), {})
 
 
 def collection() -> pystac.Collection:
@@ -64,7 +64,7 @@ def collection() -> pystac.Collection:
         "test",
         pystac.Extent(
             pystac.SpatialExtent([-180, -90, 180, 90]),
-            pystac.TemporalExtent([[datetime(2026, 1, 1, tzinfo=timezone.utc), None]]),
+            pystac.TemporalExtent([[datetime(2026, 1, 1, tzinfo=UTC), None]]),
         ),
     )
 
@@ -351,8 +351,8 @@ def test_referenced_unprefixed_fields_are_discovered() -> None:
 
 def test_cli_stdout_file_stdin_force_and_errors(tmp_path: Path) -> None:
     runner = CliRunner()
-    path = tmp_path / "view.py"
-    args = [str(FIXTURES / "view.json"), "-o", str(path)]
+    path = tmp_path / "src/pystac/extensions/view.py"
+    args = [str(FIXTURES / "view.json"), "-o", str(tmp_path)]
     assert runner.invoke(main, args).exit_code == 0
     original = path.read_text()
     assert runner.invoke(main, args).exit_code != 0

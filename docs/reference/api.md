@@ -44,9 +44,42 @@ validation or nested union decoding requires it.
       show_root_heading: true
       show_signature_annotations: true
 
+## Project generation
+
+`generate_project()` returns `(files, warnings)`, where `files` maps relative
+`Path` objects to UTF-8 source text (or an empty string for `py.typed`). It does
+not write files. It accepts the same schema options as `generate()`, plus
+`extension_version` to override the version inferred from the schema URI.
+
+```python
+from pystac_ext_generator import generate_project
+
+files, warnings = generate_project(schema, extension_version="1.0.0")
+output = Path("quality-extension")
+for relative_path, source in files.items():
+    destination = output / relative_path
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("x", encoding="utf-8") as stream:
+        stream.write(source)
+for warning in warnings:
+    print(warning)
+```
+
+This example uses exclusive creation to protect existing files. The CLI also
+checks all destination files for collisions before writing any artifact.
+See [project generation](../how-to/generate-project.md) for the layout and tests.
+
+::: pystac_ext_generator.generate_project
+    options:
+      show_root_heading: true
+      show_signature_annotations: true
+
 ## External resource bundling
 
-Call `bundle()` before `generate()` when external references are present:
+`generate()` and `generate_project()` resolve application references automatically.
+Pass their `documents` mapping to supply offline resources; missing HTTP(S)
+resources are fetched. To require an offline resolution step before generation,
+call `bundle()` with all application resources and leave `fetch=None`:
 
 ```python
 from pystac_ext_generator.bundle import bundle
@@ -56,8 +89,11 @@ schema = bundle(schema, documents={"https://example.org/common/schema.json": ext
 source, warnings = generate(schema)
 ```
 
-An optional `fetch` callback loads resources absent from the mapping. Pass
-`fetch_http` to opt into network access, or provide an application-specific loader.
+For `bundle()`, an optional `fetch` callback loads resources absent from the
+mapping. Pass `fetch_http` to opt into network access, or provide an
+application-specific loader. With its default `fetch=None`, missing application
+resources raise `SchemaError`. Standard draft-07, 2019-09, and 2020-12 meta-schema
+references remain canonical URIs for jsonschema's offline registry.
 
 ::: pystac_ext_generator.bundle.bundle
     options:

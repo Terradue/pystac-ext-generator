@@ -34,11 +34,12 @@ The package separates these responsibilities:
 | Component | Responsibility |
 | --- | --- |
 | `cli.py` | Load inputs, handle options, report diagnostics, and write output. |
-| `bundle.py` | Copy and embed explicitly supplied or fetched external resources. |
-| `schema.py` | Resolve local pointers and discover fields and STAC targets. |
+| `bundle.py` | Resolve application references and preserve standard references for offline validation. |
+| `dialects.py` | Recognize supported dialects and canonicalize installed standard resource URIs. |
+| `schema.py` | Discover fields and STAC targets in the resolved schema graph. |
 | `models.py` | Build internal rendering metadata for nested classes and conversion plans. |
-| `generator.py` | Validate the schema, render templates, and check output syntax. |
-| Jinja2 templates | Emit the standalone extension and nested value classes. |
+| `generator.py` | Validate the schema, render extension and test templates, and assemble project artifacts. |
+| Jinja2 templates | Emit extension classes, nested value classes, and unit tests. |
 
 Change the input schema and regenerate to change an extension contract. Generated
 files are artifacts; manual edits will be lost during regeneration.
@@ -99,8 +100,11 @@ resolution and network behavior are separate from the embedded validator.
   can be selected. Inspect raw properties or fix the data before decoding again.
 - Heterogeneous pattern-property maps and tuple arrays remain raw JSON values
   with warnings. Dynamic property names do not become named accessors.
-- Nested `$id` scopes, named anchors, `$dynamicRef`, `$recursiveRef`, and mixed
-  schema dialects in bundles are rejected.
+- Application-defined named anchors, `$dynamicRef`, `$recursiveRef`, and mixed
+  schema dialects in bundles are unsupported. Official meta-schema references
+  use jsonschema's offline registry, which preserves their recursive/dynamic scope.
+- Extension generation supports draft-07, 2019-09, and 2020-12; older drafts are
+  rejected.
 - Domain-specific calculations, migrations, and custom semantic helpers are not
   generated. Nested Band records can be modeled, but Band-level attachment helpers
   are not generated.

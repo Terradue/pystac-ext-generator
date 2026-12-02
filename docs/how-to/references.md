@@ -22,8 +22,8 @@ The positional `SCHEMA` argument accepts a UTF-8 JSON file, an HTTP(S) URL, or
 `-` for stdin:
 
 ```bash
-pystac-ext-generator schema.json -o extension.py
-pystac-ext-generator https://stac-extensions.github.io/view/v1.1.0/schema.json -o view_extension.py
+pystac-ext-generator schema.json -o my-extension
+pystac-ext-generator https://stac-extensions.github.io/view/v1.1.0/schema.json -o view-extension
 cat schema.json | pystac-ext-generator - > extension.py
 ```
 
@@ -34,12 +34,14 @@ stdout unless `--output` is supplied. Use trusted schema sources.
 ## Resolve external documents offline
 
 Local JSON Pointers such as `#/$defs/fields` work automatically. References to
-other documents need explicit resource mappings or opt-in fetching.
+other application documents are loaded from explicit resource mappings or fetched
+automatically over HTTP(S). Supply all application resources through `--reference`
+to avoid network requests during generation.
 
 ```bash
 pystac-ext-generator schema.json \
   --reference 'https://example.org/common/schema.json=common-schema.json' \
-  -o extension.py
+  -o my-extension
 ```
 
 Repeat `--reference URI=FILE` for every external resource needed. The URI must
@@ -51,19 +53,45 @@ the root schema's canonical `$id`, not its local filename.
 ```bash
 pystac-ext-generator \
   https://stac-extensions.github.io/storage/v2.0.0/schema.json \
-  --resolve-external -o storage_extension.py
+  -o storage-extension
 ```
 
-`--resolve-external` permits HTTP(S) requests for missing external resources.
-It can be combined with offline mappings; mapped resources are used first.
-Each HTTP operation has a 30-second timeout. Bundling accepts at most 100
-external documents and requires compatible schema dialects.
+Missing external HTTP(S) resources are fetched automatically; mapped resources
+are used first. `--resolve-external` remains accepted for compatibility but is
+no longer required and does not change this behavior. Each HTTP operation has a
+30-second timeout. Application resources in a bundle must use the same schema
+dialect; equivalent HTTP/HTTPS dialect identifiers are normalized.
 
-Bundling embeds the external documents and rewrites their references into local
-JSON Pointers. Add `--include-validation` to emit an offline extension validator
+Bundling resolves application references eagerly and serializes cycles as local
+JSON Pointers. Standard meta-schema references remain canonical URIs, as described
+below. Add `--include-validation` to emit an offline extension validator
 using the bundled schema. Without that flag, normal full-object validation stays
 with PySTAC and its schema resolver; nested union decoding embeds the schema only
 when it needs it. The root `$id` remains the registration identifier.
+
+## Standard meta-schemas
+
+The supported extension schema dialects are draft-07, 2019-09, and 2020-12.
+References to their official meta-schemas and vocabulary schemas resolve offline
+using the registry installed with `jsonschema`. HTTP and HTTPS spellings are
+normalized to the canonical resource URI, preserving pointer and anchor fragments.
+No `--reference` mapping is needed for these standard resources.
+
+For example, a 2020-12 schema can declare a field containing another JSON Schema:
+
+```json
+{
+  "$ref": "https://json-schema.org/draft/2020-12/schema"
+}
+```
+
+Standard references remain URI references in the generated validation schema.
+They are not flattened into application schemas: this preserves the recursive
+and dynamic scope required by the 2019-09 and 2020-12 meta-schemas. Explicit
+`--reference` mappings for the requested resource URI still take precedence.
+
+This does not enable draft-03, draft-04, or draft-06 extension generation, nor
+application-defined `$recursiveRef` or `$dynamicRef`. Those remain unsupported.
 
 ## Regenerate reproducibly
 

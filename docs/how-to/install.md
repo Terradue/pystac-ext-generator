@@ -18,7 +18,7 @@ limitations under the License.
 
 ## Install from a checkout
 
-Use Python 3.10 or later:
+Use Python 3.11 or later:
 
 ```bash
 git clone https://github.com/Terradue/pystac-ext-generator.git
@@ -35,23 +35,39 @@ You can also invoke it with `python -m pystac_ext_generator`.
 With uv, run `uv sync`, then `uv run pystac-ext-generator --help`.
 If an editable installation predates a packaging change, repeat the installation.
 
+## Run through Hatch
+
+From the repository directory, run the CLI in Hatch's environment:
+
+```bash
+hatch run pystac-ext-generator schema.json --output my-extension
+```
+
+Alternatively, enter `hatch shell` and run `pystac-ext-generator` there. An
+editable installation made inside Hatch's environment is available in that
+environment; it does not install a launcher into your normal shell's PATH.
+Use `python -m pip install -e .` with the Python environment you intend to run.
+If Bash still points to a removed launcher after switching environments, run
+`hash -r` to clear its command cache.
+
 ## Use generated modules in another project
 
 Copy the generated `.py` module into your application or package and install its
 runtime dependencies:
 
 ```bash
-python -m pip install "pystac>=1.12,<2"
+python -m pip install "pystac>=1.15.2,<2"
 ```
 
-Also install `jsonschema>=4.23,<5` if you enable embedded validation or the module
+Also install `jsonschema>=4.26.0,<5` if you enable embedded validation or the module
 uses schema-based nested union decoding. Large nested factories use
-`typing-extensions>=4.12,<5` for typed keyword arguments. Ruff is a generation-time
+`typing-extensions>=4.16.0,<5` for typed keyword arguments. Ruff is a generation-time
 dependency only.
 
 Import classes from the generated module's name. For example,
-`quality_extension.py` provides `from quality_extension import QualityExtension`
-when the schema title is `Quality Extension`. Generation does not install a
+`src/pystac/extensions/quality.py` provides `from quality import QualityExtension`
+when its directory is on `PYTHONPATH`, the namespace is `quality`, and the schema
+title is `Quality Extension`. Generation does not install a
 module into `pystac.extensions` or register a global PySTAC accessor.
 
 ## Preview the documentation
@@ -84,5 +100,5 @@ hatch run dev:security
 hatch run test:test
 ```
 
-The test matrix covers Python 3.10–3.14. Tests generate modules from local schema
+The test matrix covers Python 3.11–3.15. Tests generate modules from local schema
 fixtures and exercise them with real PySTAC objects.

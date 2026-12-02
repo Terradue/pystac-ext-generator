@@ -23,6 +23,8 @@ import re
 # Fixed Ruff commands receive generated source on stdin.
 import subprocess  # nosec B404
 import sys
+from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from jinja2 import Environment, PackageLoader, StrictUndefined
@@ -30,13 +32,24 @@ from jsonschema.exceptions import SchemaError as JSONSchemaError
 from jsonschema.validators import validator_for
 
 from .bundle import bundle, fetch_http, json_graph
+from .dialects import canonical_dialect
 from .models import ModelBuilder, pascal
-from .schema import Schema, SchemaError
+from .schema import Schema, SchemaError, identifier
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from .schema import Field
+
+
+@dataclass(frozen=True)
+class _RenderedExtension:
+    """Internal source artifacts and naming metadata for a resolved extension."""
+
+    source: str
+    tests: str
+    name: str
+    uri: str
 
 
 def generate(
@@ -62,6 +75,65 @@ def generate(
     Raises:
         SchemaError: If the schema, namespace, class name, or references cannot be supported.
     """
+    files, warnings = _render(
+        document, prefix=prefix, include_validation=include_validation, documents=documents
+    )
+    return files.source, warnings
+
+
+def generate_project(
+    document: dict[str, Any],
+    *,
+    prefix: str | None = None,
+    include_validation: bool = False,
+    documents: Mapping[str, dict[str, Any]] | None = None,
+    extension_version: str | None = None,
+) -> tuple[dict[Path, str], list[str]]:
+    """Render extension source, version metadata, a typing marker, and pytest tests.
+
+    Args:
+        document: Extension JSON Schema, including its title and canonical $id.
+        prefix: Optional field namespace filter.
+        include_validation: Include an offline validation method in the extension.
+        documents: Offline external schema resources.
+        extension_version: Override the version inferred from a /vX.Y.Z/ URI segment.
+
+    Returns:
+        Files keyed by paths relative to the project root, and generation warnings.
+        No files are written and no generated code is executed.
+
+    Raises:
+        SchemaError: If generation fails or no extension version can be determined.
+    """
+    rendered, warnings = _render(
+        document, prefix=prefix, include_validation=include_validation, documents=documents
+    )
+    version = extension_version
+    if version is None:
+        match = re.search(r"/v(\d+\.\d+\.\d+(?:[-+][^/]+)?)/", rendered.uri)
+        version = match.group(1) if match else None
+    if not version or not version.strip():
+        raise SchemaError("Cannot determine extension version; provide --extension-version")
+    package = Path("src/pystac/extensions")
+    name = rendered.name
+    return {
+        package / f"{name}.py": rendered.source,
+        package / "__about__.py": _format_source(
+            f'"""Version of the generated extension."""\n\n__version__ = {version!r}\n'
+        ),
+        package / "py.typed": "",
+        Path("tests") / f"test_{name}.py": rendered.tests,
+    }, warnings
+
+
+def _render(
+    document: dict[str, Any],
+    *,
+    prefix: str | None,
+    include_validation: bool,
+    documents: Mapping[str, dict[str, Any]] | None,
+) -> tuple[_RenderedExtension, list[str]]:
+    """Render source and tests from the same resolved schema and field metadata."""
     document = bundle(document, documents=documents, fetch=fetch_http)
     _validate_document(json_graph(document))
     schema = Schema(document)
@@ -104,7 +176,27 @@ def generate(
         field_names={f.name: f.key for f in fields},
     )
     ast.parse(source)
-    return _format_source(source), sorted(schema.warnings)
+    namespaces = sorted({field.key.split(":", 1)[0] for field in fields if ":" in field.key})
+    name = identifier(
+        prefix
+        or (
+            namespaces[0]
+            if namespaces
+            else re.sub(r"(?<!^)(?=[A-Z])", "_", class_name.removesuffix("Extension")).lower()
+        )
+    )
+    if name == "__about__":
+        raise SchemaError("Extension module name conflicts with version metadata")
+    tests = env.get_template("test_extension.py.j2").render(
+        name=name,
+        class_name=class_name,
+        uri=uri,
+        fields=fields,
+        target_types=_target_types(fields),
+    )
+    return _RenderedExtension(
+        source=_format_source(source), tests=_format_source(tests), name=name, uri=uri
+    ), sorted(schema.warnings)
 
 
 def _validate_document(document: dict[str, Any]) -> None:
@@ -115,17 +207,7 @@ def _validate_document(document: dict[str, Any]) -> None:
         validator_for(document).check_schema(document)
     except JSONSchemaError as exc:
         raise SchemaError(f"Invalid JSON Schema: {exc.message}") from exc
-    declared_dialect = document.get(
-        "$schema", "https://json-schema.org/draft/2020-12/schema"
-    ).rstrip("#")
-    supported = {
-        "http://json-schema.org/draft-07/schema",
-        "https://json-schema.org/draft-07/schema",
-        "https://json-schema.org/draft/2019-09/schema",
-        "https://json-schema.org/draft/2020-12/schema",
-    }
-    if declared_dialect not in supported:
-        raise SchemaError(f"Unsupported JSON Schema dialect: {declared_dialect}")
+    canonical_dialect(document.get("$schema", "https://json-schema.org/draft/2020-12/schema"))
 
 
 def _class_name(document: dict[str, Any], fields: Sequence[Field], prefix: str | None) -> str:

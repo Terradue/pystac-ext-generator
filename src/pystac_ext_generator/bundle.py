@@ -24,6 +24,7 @@ from urllib.request import urlopen
 # jsonref 1.1 has no typing metadata or published type stubs.
 import jsonref  # type: ignore[import-untyped]
 
+from .dialects import canonical_dialect, standard_uri
 from .schema import SchemaError, schema_children
 
 if TYPE_CHECKING:
@@ -52,12 +53,16 @@ def bundle(
     documents: Mapping[str, dict[str, Any]] | None = None,
     fetch: Callable[[str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Return an eagerly dereferenced schema graph without mutating the input.
+    """Resolve application references without mutating the input.
+
+    Standard meta-schema references remain canonical URI references so runtime
+    validation preserves their original dialect and dynamic scope offline.
 
     Args:
         document: Root schema, whose $id provides the reference base URI.
         documents: Offline resources indexed by absolute URI.
         fetch: Loader for resources absent from documents; None disables fetching.
+            Standard meta-schema references use jsonschema's offline registry.
 
     Raises:
         SchemaError: If a reference cannot be resolved or a resource is not an object.
@@ -65,18 +70,20 @@ def bundle(
     if not isinstance(document, dict):
         raise SchemaError("The schema must be a JSON object")
     resources = documents or {}
-    dialect = document.get("$schema", "https://json-schema.org/draft/2020-12/schema")
+    dialect = canonical_dialect(
+        document.get("$schema", "https://json-schema.org/draft/2020-12/schema")
+    )
 
     def load_resource(uri: str) -> dict[str, Any]:
         if uri in resources:
-            return _prepare_document(resources[uri], dialect)
+            return _prepare_document(resources[uri], dialect, resources)
         if fetch is None:
             raise SchemaError(f"Missing external schema {uri}; supply --reference URI=FILE")
-        return _prepare_document(fetch(uri), dialect)
+        return _prepare_document(fetch(uri), dialect, resources)
 
     try:
         resolved = jsonref.replace_refs(
-            _prepare_document(document, dialect),
+            _prepare_document(document, dialect, resources),
             base_uri=document.get("$id") or "",
             loader=load_resource,
             jsonschema=True,
@@ -91,23 +98,29 @@ def bundle(
     return resolved
 
 
-def _prepare_document(resource: dict[str, Any], dialect: str) -> dict[str, Any]:
+def _prepare_document(
+    resource: dict[str, Any], dialect: str, resources: Mapping[str, dict[str, Any]]
+) -> dict[str, Any]:
     """Copy one resource and adapt its dialect before jsonref traverses it."""
-    if resource.get("$schema", dialect) != dialect:
+    if canonical_dialect(resource.get("$schema", dialect)) != dialect:
         raise SchemaError("Mixed schema dialects cannot be bundled")
     prepared: dict[str, Any] = json_graph(resource)
-    _prepare_schema(prepared, ref_siblings="draft-07" not in dialect)
+    if "$schema" in prepared:
+        prepared["$schema"] = dialect
+    _prepare_schema(prepared, ref_siblings="/draft/" in dialect, resources=resources)
     return prepared
 
 
 @dataclass
 class _Literal:
-    """Shield instance-valued schema annotations from JSON Reference traversal."""
+    """Shield literal annotations and standard references from eager traversal."""
 
     value: Any
 
 
-def _prepare_schema(node: Any, *, ref_siblings: bool) -> None:
+def _prepare_schema(
+    node: Any, *, ref_siblings: bool, resources: Mapping[str, dict[str, Any]]
+) -> None:
     """Adapt JSON Schema semantics to jsonref's JSON Reference semantics."""
     if not isinstance(node, dict):
         return
@@ -115,15 +128,35 @@ def _prepare_schema(node: Any, *, ref_siblings: bool) -> None:
     if unsupported:
         raise SchemaError(f"{sorted(unsupported)} is not supported by jsonref")
     for child in schema_children(node):
-        _prepare_schema(child, ref_siblings=ref_siblings)
+        _prepare_schema(child, ref_siblings=ref_siblings, resources=resources)
+    _preserve_standard_reference(node, resources, ref_siblings=ref_siblings)
     for keyword in ("default", "const", "enum", "examples"):
         if keyword in node:
             node[keyword] = _Literal(node[keyword])
     # Modern JSON Schema applies sibling constraints conjunctively, whereas
     # jsonref follows JSON Reference and would otherwise discard siblings.
-    if ref_siblings and "$ref" in node and len(node) > 1:
+    if ref_siblings and isinstance(node.get("$ref"), str) and len(node) > 1:
         reference = node.pop("$ref")
         node.setdefault("allOf", []).insert(0, {"$ref": reference})
+
+
+def _preserve_standard_reference(
+    node: dict[str, Any], resources: Mapping[str, dict[str, Any]], *, ref_siblings: bool
+) -> None:
+    """Keep standard references for jsonschema's offline, dialect-aware registry.
+
+    Eagerly inlining meta-schemas loses recursive and dynamic scope. Shield their
+    references from jsonref, unless the caller supplied a replacement resource.
+    """
+    reference = node.get("$ref")
+    if not isinstance(reference, str) or reference.split("#", 1)[0] in resources:
+        return
+    canonical = standard_uri(reference)
+    if canonical is not None:
+        # Pre-2019 drafts ignore reference siblings, including annotations.
+        if not ref_siblings:
+            node.clear()
+        node["$ref"] = _Literal(canonical)
 
 
 def _restore_schema(node: Any, seen: set[int], *, root: bool = False) -> None:
@@ -146,8 +179,9 @@ def _restore_schema(node: Any, seen: set[int], *, root: bool = False) -> None:
 def json_graph(value: Any, path: str = "#", ancestors: Mapping[int, str] | None = None) -> Any:
     """Make a resolved graph serializable, expressing only cycles as local references.
 
-    This encodes Python object identities; all URI and pointer resolution belongs
-    to jsonref. Repeated acyclic values are copied to retain independent constraints.
+    This encodes Python object identities after application references resolve.
+    Standard references remain URIs for jsonschema's offline registry. Repeated
+    acyclic values are copied to retain independent constraints.
     """
     if not isinstance(value, (dict, list)):
         return value
