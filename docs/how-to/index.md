@@ -17,6 +17,7 @@ limitations under the License.
 # How-to guides
 
 - [Install the CLI and preview the documentation](install.md).
+- [Generate a project, select its version, and run its tests](generate-project.md).
 - [Update generated fields, attach assets, and use nested classes](use-extension.md).
 - [Read schemas from URLs or stdin and bundle external references](references.md).
 

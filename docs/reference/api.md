@@ -44,6 +44,36 @@ validation or nested union decoding requires it.
       show_root_heading: true
       show_signature_annotations: true
 
+## Project generation
+
+`generate_project()` returns `(files, warnings)`, where `files` maps relative
+`Path` objects to UTF-8 source text (or an empty string for `py.typed`). It does
+not write files. It accepts the same schema options as `generate()`, plus
+`extension_version` to override the version inferred from the schema URI.
+
+```python
+from pystac_ext_generator import generate_project
+
+files, warnings = generate_project(schema, extension_version="1.0.0")
+output = Path("quality-extension")
+for relative_path, source in files.items():
+    destination = output / relative_path
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("x", encoding="utf-8") as stream:
+        stream.write(source)
+for warning in warnings:
+    print(warning)
+```
+
+This example uses exclusive creation to protect existing files. The CLI also
+checks all destination files for collisions before writing any artifact.
+See [project generation](../how-to/generate-project.md) for the layout and tests.
+
+::: pystac_ext_generator.generate_project
+    options:
+      show_root_heading: true
+      show_signature_annotations: true
+
 ## External resource bundling
 
 Call `bundle()` before `generate()` when external references are present:

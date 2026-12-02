@@ -50,8 +50,9 @@ uses schema-based nested union decoding. Large nested factories use
 dependency only.
 
 Import classes from the generated module's name. For example,
-`quality_extension.py` provides `from quality_extension import QualityExtension`
-when the schema title is `Quality Extension`. Generation does not install a
+`src/pystac/extensions/quality.py` provides `from quality import QualityExtension`
+when its directory is on `PYTHONPATH`, the namespace is `quality`, and the schema
+title is `Quality Extension`. Generation does not install a
 module into `pystac.extensions` or register a global PySTAC accessor.
 
 ## Preview the documentation

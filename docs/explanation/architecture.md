@@ -37,7 +37,7 @@ The package separates these responsibilities:
 | `bundle.py` | Copy and embed explicitly supplied or fetched external resources. |
 | `schema.py` | Resolve local pointers and discover fields and STAC targets. |
 | `models.py` | Build internal rendering metadata for nested classes and conversion plans. |
-| `generator.py` | Validate the schema, render templates, and check output syntax. |
+| `generator.py` | Validate the schema, render extension and test templates, and assemble project artifacts. |
 | Jinja2 templates | Emit the standalone extension and nested value classes. |
 
 Change the input schema and regenerate to change an extension contract. Generated

@@ -17,6 +17,6 @@ limitations under the License.
 # Tutorials
 
 [Generate your first extension](first-steps.md) walks from a complete JSON Schema
-to an importable module, then creates a PySTAC Item, writes extension values,
+to a project containing an importable module and unit tests, then creates a PySTAC Item, writes extension values,
 validates them, and round-trips the Item through JSON. The example runs locally
 without a catalog service or remote schema downloads.

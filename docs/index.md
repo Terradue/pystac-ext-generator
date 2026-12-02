@@ -17,8 +17,7 @@ limitations under the License.
 # PySTAC extension generator
 
 `pystac-ext-generator` is a generic Python command-line application that turns a
-**STAC Extension JSON Schema** into a standalone Python module containing
-**PySTAC-compatible extension classes**.
+**STAC Extension JSON Schema** into **PySTAC-compatible extension classes**, version metadata, and unit tests.
 
 The input schema determines the class name, registration URI, fields, types, and
 applicable STAC objects. Declared nested objects become additional value classes;
@@ -26,10 +25,11 @@ Collection summary helpers are generated when the schema exposes summary fields.
 The generator is not tied to a particular extension or scientific domain.
 
 ```bash
-pystac-ext-generator schema.json -o extension.py
+pystac-ext-generator schema.json -o my-extension
 ```
 
-Import the generated class from `extension.py` and use its `ext()` method to wrap
+Import the generated class from `my-extension/src/pystac/extensions/<namespace>.py`
+and use its `ext()` method to wrap
 a PySTAC object. The generated module runs independently of the generator.
 Embedded offline schema validation is available with `--include-validation`.
 
@@ -37,6 +37,7 @@ Embedded offline schema validation is available with `--include-validation`.
 
 - [Install the CLI](how-to/install.md).
 - [Generate and use your first extension](tutorials/first-steps.md).
+- [Generate a project and run its tests](how-to/generate-project.md).
 - [Work with generated fields and nested classes](how-to/use-extension.md).
 - [Bundle external references](how-to/references.md).
 - [Look up CLI options](reference/cli.md) or the [Python API](reference/api.md).

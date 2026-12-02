@@ -13,7 +13,7 @@
 # limitations under the License.
 
 site_name: PySTAC extension generator
-site_description: Generate standalone PySTAC-compatible extension classes from STAC Extension JSON Schemas.
+site_description: Generate PySTAC extension source, version metadata, and unit tests from STAC Extension JSON Schemas.
 site_url: https://terradue.github.io/pystac-ext-generator/
 repo_url: https://github.com/Terradue/pystac-ext-generator
 repo_name: pystac-ext-generator
@@ -30,6 +30,7 @@ nav:
   - How-to guides:
       - Overview: how-to/index.md
       - Install: how-to/install.md
+      - Generate and test a project: how-to/generate-project.md
       - Use generated extensions: how-to/use-extension.md
       - Bundle external references: how-to/references.md
   - Reference:

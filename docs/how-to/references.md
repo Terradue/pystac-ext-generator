@@ -22,8 +22,8 @@ The positional `SCHEMA` argument accepts a UTF-8 JSON file, an HTTP(S) URL, or
 `-` for stdin:
 
 ```bash
-pystac-ext-generator schema.json -o extension.py
-pystac-ext-generator https://stac-extensions.github.io/view/v1.1.0/schema.json -o view_extension.py
+pystac-ext-generator schema.json -o my-extension
+pystac-ext-generator https://stac-extensions.github.io/view/v1.1.0/schema.json -o view-extension
 cat schema.json | pystac-ext-generator - > extension.py
 ```
 
@@ -39,7 +39,7 @@ other documents need explicit resource mappings or opt-in fetching.
 ```bash
 pystac-ext-generator schema.json \
   --reference 'https://example.org/common/schema.json=common-schema.json' \
-  -o extension.py
+  -o my-extension
 ```
 
 Repeat `--reference URI=FILE` for every external resource needed. The URI must
@@ -51,7 +51,7 @@ the root schema's canonical `$id`, not its local filename.
 ```bash
 pystac-ext-generator \
   https://stac-extensions.github.io/storage/v2.0.0/schema.json \
-  --resolve-external -o storage_extension.py
+  --resolve-external -o storage-extension
 ```
 
 `--resolve-external` permits HTTP(S) requests for missing external resources.

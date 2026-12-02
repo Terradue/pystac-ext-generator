@@ -74,7 +74,7 @@ Use a published canonical schema URL for an extension you distribute.
 ## 2. Generate the Python module
 
 ```bash
-pystac-ext-generator quality-schema.json --include-validation -o quality_extension.py
+pystac-ext-generator quality-schema.json --include-validation -o quality-extension
 ```
 
 This tutorial opts into embedded validation so its illustrative schema can be
@@ -88,7 +88,7 @@ pass `--force` when regenerating intentionally.
 
 ## 3. Use the generated classes
 
-Save this as `use_quality.py` next to the generated module:
+Save this as `use_quality.py` in your working directory:
 
 ```python
 import json
@@ -96,7 +96,7 @@ from datetime import datetime, timezone
 
 import pystac
 
-from quality_extension import QualityDetails, QualityExtension
+from quality import QualityDetails, QualityExtension
 
 item = pystac.Item(
     id="quality-example",
@@ -126,7 +126,7 @@ restored.validate()
 Run it:
 
 ```bash
-python use_quality.py
+PYTHONPATH=quality-extension/src/pystac/extensions python use_quality.py
 ```
 
 `add_if_missing=True` registers the schema URI on the Item. Nested value classes

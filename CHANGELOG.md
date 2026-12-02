@@ -23,6 +23,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Generate pytest tests for extension registration and field null/removal behavior
+  on supported STAC objects, with docstrings and direct loading of local source.
+- Generate extension version metadata in `src/pystac/extensions/__about__.py`
+  and an empty `py.typed` marker alongside the extension module.
+- Add `generate_project()` to return project artifacts keyed by relative paths.
+- Add `--extension-version` to override the version inferred from a `/vX.Y.Z/`
+  segment in the schema's `$id`.
+
+### Changed
+
+- **Breaking:** `--output` now accepts a project directory instead of a Python
+  filename. Source is written to `src/pystac/extensions/<namespace>.py` and
+  tests to `tests/test_<namespace>.py` beneath that directory.
+- Check generated destinations for existing files before writing. `--force`
+  permits overwriting generated files while preserving unrelated files.
+- Expand the MkDocs documentation with project generation, test execution,
+  version selection, and migration examples. Omitting `--output` still writes
+  module source to stdout, and `generate()` retains its source-text API.
+
 ## [1.0.0] - 2026-10-10
 
 ### Added

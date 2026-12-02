@@ -16,11 +16,11 @@ Requires Python 3.10+.
 
 ```bash
 python -m pip install -e '.[test]'
-pystac-ext-generator tests/fixtures/view.json -o view_extension.py
+pystac-ext-generator tests/fixtures/view.json -o view-extension
 # Or use a URL:
 pystac-ext-generator \
   https://stac-extensions.github.io/view/v1.1.0/schema.json \
-  -o view_extension.py
+  -o view-extension
 ```
 
 For uv: `uv sync --extra test`, then `uv run pystac-ext-generator ...`.
@@ -29,7 +29,7 @@ For Hatch: `hatch run test`.
 ```python
 from datetime import datetime, timezone
 import pystac
-from view_extension import ViewGeometryExtension
+from view import ViewGeometryExtension
 
 item = pystac.Item(
     id="example", geometry=None, bbox=None,
@@ -48,7 +48,7 @@ Generated modules are lean by default: Themes, for example, requires only
 To retain standalone offline extension validation, generate with:
 
 ```bash
-pystac-ext-generator schema.json --include-validation -o extension.py
+pystac-ext-generator schema.json --include-validation -o extension
 ```
 
 This adds the original (or bundled) `SCHEMA` and `extension.validate()` and requires
@@ -92,13 +92,13 @@ Automatic registration in PySTAC's global accessor/hook registry is not performe
 
 ```text
 pystac-ext-generator SCHEMA [OPTIONS]
-  -o, --output FILE       Write a module (default: stdout)
+  -o, --output DIRECTORY       Write a project directory (default: module on stdout)
   --prefix PREFIX        Select namespace, without the colon
   --reference URI=FILE   Repeat for offline external schema mappings
   --resolve-external    Fetch and bundle external HTTP(S) schemas
   --include-validation  Embed an offline extension validator and its schema
   --strict              Fail on generation warnings
-  --force               Allow overwriting an existing output file
+  --force               Allow overwriting generated files
   --version
 ```
 
@@ -142,7 +142,7 @@ become `Any`. Enable HTTP fetching explicitly:
 ```bash
 pystac-ext-generator \
   https://stac-extensions.github.io/storage/v2.0.0/schema.json \
-  --resolve-external -o storage_extension.py
+  --resolve-external -o storage-extension
 ```
 
 For reproducible/offline operation, map each external canonical URL to a local file:
@@ -152,7 +152,7 @@ pystac-ext-generator tests/fixtures/storage.json \
   --reference 'https://stac-extensions.github.io/storage/v2.0.0/platforms/aws-s3.json=tests/fixtures/platforms/aws-s3.json' \
   --reference 'https://stac-extensions.github.io/storage/v2.0.0/platforms/custom-s3.json=tests/fixtures/platforms/custom-s3.json' \
   --reference 'https://stac-extensions.github.io/storage/v2.0.0/platforms/ms-azure.json=tests/fixtures/platforms/ms-azure.json' \
-  -o storage_extension.py
+  -o storage-extension
 ```
 
 Relative external references resolve against the schema's canonical `$id`, not the
@@ -165,11 +165,11 @@ HTTP operations use a 30-second timeout. Use trusted schema sources.
 Generate the Render example directly from the included upstream schema:
 
 ```bash
-pystac-ext-generator tests/fixtures/render.json -o render_extension.py
+pystac-ext-generator tests/fixtures/render.json -o render-extension
 ```
 
 ```python
-from render_extension import Render, RenderingExtension
+from render import Render, RenderingExtension
 
 ext = RenderingExtension.ext(item, add_if_missing=True)
 ext.renders = {
@@ -303,3 +303,11 @@ GitHub Actions covers Python 3.10–3.14; tests run locally on Python 3.12.
 ## License
 
 [![Apache License, Version 2.0](https://img.shields.io/badge/license-Apache%20License%202.0-blue)](https://www.apache.org/licenses/LICENSE-2.0)
+
+When using `--output`, source lives under `src/pystac/extensions` in that
+project, alongside `__about__.py` (the schema version) and an empty `py.typed`.
+Tests live under `tests`; run `python -m pytest view-extension/tests`.
+For the direct imports above, add the generated `src/pystac/extensions`
+directory to `PYTHONPATH`. The Python `generate()` API still returns a single
+module; `generate_project()` returns all project files keyed by relative paths.
+Use `--extension-version` when the schema `$id` has no `/vX.Y.Z/` segment.
