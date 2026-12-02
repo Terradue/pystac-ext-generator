@@ -1,0 +1,87 @@
+"""Exercise the generated extension against its supported STAC objects.
+
+Run with pytest from the project root. The local source is loaded explicitly
+so an extension bundled with PySTAC cannot mask the generated implementation.
+These tests exercise accessor semantics, not full schema conformance.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pystac
+import pytest
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+
+@pytest.fixture(scope="module")
+def generated() -> ModuleType:
+    """Load this project's extension without requiring package installation."""
+    path = Path(__file__).resolve().parents[1] / "src/pystac/extensions/{{ name }}.py"
+    spec = importlib.util.spec_from_file_location("_generated_{{ name }}", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load generated extension: {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+{% for type_name, target in target_types %}
+@pytest.mark.parametrize("name,key", [
+{% for field in fields if target in field.targets %}
+    ({{ field.name|py }}, {{ field.key|py }}),
+{% endfor %}
+])
+def test_{{ target }}_field_lifecycle(generated: ModuleType, name: str, key: str) -> None:
+    """Check registration, explicit nulls, and removal on a {{ target }}."""
+{% if target == 'collection' or target == 'item_asset' %}
+    owner = pystac.Collection(
+        "test", "Generated extension test",
+        pystac.Extent(
+            pystac.SpatialExtent([-180, -90, 180, 90]),
+            pystac.TemporalExtent([[datetime(2026, 1, 1, tzinfo=timezone.utc), None]]),
+        ),
+    )
+{% elif target == 'catalog' %}
+    owner = pystac.Catalog("test", "Generated extension test")
+{% else %}
+    owner = pystac.Item("test", None, None, datetime(2026, 1, 1, tzinfo=timezone.utc), {})
+{% endif %}
+{% if target == 'asset' %}
+    obj = pystac.Asset("https://example.org/data.tif")
+    owner.add_asset("data", obj)
+{% elif target == 'item_asset' %}
+    obj = pystac.ItemAssetDefinition({"title": "Data"})
+    obj.set_owner(owner)
+{% elif target == 'link' %}
+    obj = pystac.Link("related", "https://example.org/related.json")
+    owner.add_link(obj)
+{% else %}
+    obj = owner
+{% endif %}
+    extension = generated.{{ class_name }}.ext(obj, add_if_missing=True)
+    assert {{ uri|py }} in owner.stac_extensions
+    generated.{{ class_name }}.ext(obj, add_if_missing=True)
+    assert owner.stac_extensions.count({{ uri|py }}) == 1
+    assert getattr(extension, name) is None
+    extension.set_null(name)
+    assert key in extension.properties
+    assert extension.properties[key] is None
+    assert getattr(extension, name) is None
+    setattr(extension, name, None)
+    assert key not in extension.properties
+    extension.set_null(name)
+    extension.clear(name)
+    assert key not in extension.properties
+    with pytest.raises(TypeError):
+        extension.apply(**{"not:a:generated:field": "invalid"})
+
+
+{% endfor %}

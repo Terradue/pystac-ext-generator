@@ -15,7 +15,7 @@
 """Schema-driven PySTAC extension generation."""
 
 from .__about__ import __version__ as __version__
-from .generator import generate
+from .generator import generate, generate_project
 from .schema import SchemaError
 
-__all__ = ["SchemaError", "generate"]
+__all__ = ["SchemaError", "generate", "generate_project"]

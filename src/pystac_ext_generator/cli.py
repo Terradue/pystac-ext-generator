@@ -26,7 +26,7 @@ import click
 
 from .__about__ import __version__
 from .bundle import fetch_http
-from .generator import generate
+from .generator import generate, generate_project
 from .schema import SchemaError
 
 
@@ -35,8 +35,8 @@ from .schema import SchemaError
 @click.option(
     "-o",
     "--output",
-    type=click.Path(path_type=Path, dir_okay=False),
-    help="Output module. Defaults to stdout.",
+    type=click.Path(path_type=Path, file_okay=False),
+    help="Output project directory. Defaults to module source on stdout.",
 )
 @click.option("--prefix", help="Extension namespace, without trailing colon.")
 @click.option(
@@ -53,13 +53,15 @@ from .schema import SchemaError
 @click.option(
     "--include-validation", is_flag=True, help="Embed the schema and an offline validate() method."
 )
-@click.option("--force", is_flag=True, help="Overwrite an existing output module.")
+@click.option("--extension-version", help="Extension version; defaults to the version in $id.")
+@click.option("--force", is_flag=True, help="Overwrite existing generated files.")
 @click.option("--strict", is_flag=True, help="Treat generation warnings as errors.")
 @click.version_option(__version__)
 def main(
     schema: str,
     *,
     output: Path | None,
+    extension_version: str | None,
     prefix: str | None,
     references: tuple[str, ...],
     resolve_external: bool,
@@ -71,21 +73,28 @@ def main(
     del resolve_external  # Retained for CLI compatibility; resolution is always eager.
     try:
         document = _read_schema(schema)
-        source, warnings = generate(
-            document,
-            prefix=prefix,
-            include_validation=include_validation,
-            documents=_read_references(references),
-        )
+        documents = _read_references(references)
+        if output is not None:
+            files, warnings = generate_project(
+                document,
+                prefix=prefix,
+                include_validation=include_validation,
+                documents=documents,
+                extension_version=extension_version,
+            )
+        else:
+            source, warnings = generate(
+                document,
+                prefix=prefix,
+                include_validation=include_validation,
+                documents=documents,
+            )
         if strict and warnings:
             raise SchemaError("; ".join(warnings))
         for warning in warnings:
             click.echo(f"Warning: {warning}", err=True)
-        if output:
-            output.parent.mkdir(parents=True, exist_ok=True)
-            # Exclusive creation protects existing files, including empty files.
-            with output.open("w" if force else "x", encoding="utf-8") as stream:
-                stream.write(source)
+        if output is not None:
+            _write_project(output, files, force=force)
             click.echo(f"Generated {output}", err=True)
         else:
             click.echo(source, nl=False)
@@ -118,3 +127,16 @@ def _read_references(references: tuple[str, ...]) -> dict[str, dict[str, Any]]:
             raise SchemaError(f"External schema must be an object: {uri}")
         documents[uri] = document
     return documents
+
+
+def _write_project(output: Path, files: dict[Path, str], *, force: bool) -> None:
+    """Write generated files, checking all collisions before changing any file."""
+    for relative in files:
+        path = output / relative
+        if path.is_dir() or (not force and path.exists()):
+            raise FileExistsError(f"Output already exists: {path}")
+    for relative, source in files.items():
+        path = output / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w" if force else "x", encoding="utf-8") as stream:
+            stream.write(source)
