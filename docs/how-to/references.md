@@ -34,7 +34,9 @@ stdout unless `--output` is supplied. Use trusted schema sources.
 ## Resolve external documents offline
 
 Local JSON Pointers such as `#/$defs/fields` work automatically. References to
-other documents need explicit resource mappings or opt-in fetching.
+other application documents are loaded from explicit resource mappings or fetched
+automatically over HTTP(S). Supply all application resources through `--reference`
+to avoid network requests during generation.
 
 ```bash
 pystac-ext-generator schema.json \
@@ -51,16 +53,18 @@ the root schema's canonical `$id`, not its local filename.
 ```bash
 pystac-ext-generator \
   https://stac-extensions.github.io/storage/v2.0.0/schema.json \
-  --resolve-external -o storage-extension
+  -o storage-extension
 ```
 
-`--resolve-external` permits HTTP(S) requests for missing external resources.
-It can be combined with offline mappings; mapped resources are used first.
-Each HTTP operation has a 30-second timeout. Bundling accepts at most 100
-external documents and requires compatible schema dialects.
+Missing external HTTP(S) resources are fetched automatically; mapped resources
+are used first. `--resolve-external` remains accepted for compatibility but is
+no longer required and does not change this behavior. Each HTTP operation has a
+30-second timeout. Application resources in a bundle must use the same schema
+dialect; equivalent HTTP/HTTPS dialect identifiers are normalized.
 
-Bundling embeds the external documents and rewrites their references into local
-JSON Pointers. Add `--include-validation` to emit an offline extension validator
+Bundling resolves application references eagerly and serializes cycles as local
+JSON Pointers. Standard meta-schema references remain canonical URIs, as described
+below. Add `--include-validation` to emit an offline extension validator
 using the bundled schema. Without that flag, normal full-object validation stays
 with PySTAC and its schema resolver; nested union decoding embeds the schema only
 when it needs it. The root `$id` remains the registration identifier.

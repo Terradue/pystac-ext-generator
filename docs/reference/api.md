@@ -76,7 +76,10 @@ See [project generation](../how-to/generate-project.md) for the layout and tests
 
 ## External resource bundling
 
-Call `bundle()` before `generate()` when external references are present:
+`generate()` and `generate_project()` resolve application references automatically.
+Pass their `documents` mapping to supply offline resources; missing HTTP(S)
+resources are fetched. To require an offline resolution step before generation,
+call `bundle()` with all application resources and leave `fetch=None`:
 
 ```python
 from pystac_ext_generator.bundle import bundle
@@ -86,8 +89,11 @@ schema = bundle(schema, documents={"https://example.org/common/schema.json": ext
 source, warnings = generate(schema)
 ```
 
-An optional `fetch` callback loads resources absent from the mapping. Pass
-`fetch_http` to opt into network access, or provide an application-specific loader.
+For `bundle()`, an optional `fetch` callback loads resources absent from the
+mapping. Pass `fetch_http` to opt into network access, or provide an
+application-specific loader. With its default `fetch=None`, missing application
+resources raise `SchemaError`. Standard draft-07, 2019-09, and 2020-12 meta-schema
+references remain canonical URIs for jsonschema's offline registry.
 
 ::: pystac_ext_generator.bundle.bundle
     options:

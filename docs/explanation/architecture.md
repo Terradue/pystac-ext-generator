@@ -34,11 +34,12 @@ The package separates these responsibilities:
 | Component | Responsibility |
 | --- | --- |
 | `cli.py` | Load inputs, handle options, report diagnostics, and write output. |
-| `bundle.py` | Copy and embed explicitly supplied or fetched external resources. |
-| `schema.py` | Resolve local pointers and discover fields and STAC targets. |
+| `bundle.py` | Resolve application references and preserve standard references for offline validation. |
+| `dialects.py` | Recognize supported dialects and canonicalize installed standard resource URIs. |
+| `schema.py` | Discover fields and STAC targets in the resolved schema graph. |
 | `models.py` | Build internal rendering metadata for nested classes and conversion plans. |
 | `generator.py` | Validate the schema, render extension and test templates, and assemble project artifacts. |
-| Jinja2 templates | Emit the standalone extension and nested value classes. |
+| Jinja2 templates | Emit extension classes, nested value classes, and unit tests. |
 
 Change the input schema and regenerate to change an extension contract. Generated
 files are artifacts; manual edits will be lost during regeneration.

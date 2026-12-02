@@ -43,7 +43,7 @@ Embedded offline schema validation is available with `--include-validation`.
 - [Look up CLI options](reference/cli.md) or the [Python API](reference/api.md).
 - [Understand schema discovery and validation](explanation/architecture.md).
 
-Python 3.10 or later is required. Lean modules such as Themes need only PySTAC.
+Python 3.11 or later is required. Lean modules such as Themes need only PySTAC.
 Embedded validation and schema-dependent union decoding additionally need jsonschema;
 wide factories use typing-extensions. Generated code never requires Click, Jinja2,
 Ruff, or `pystac-ext-generator`.

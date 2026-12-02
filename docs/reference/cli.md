@@ -27,7 +27,7 @@ pystac-ext-generator [OPTIONS] SCHEMA
 | `-o`, `--output DIRECTORY` | Write source, metadata, typing marker, and tests to a project directory; default is module source on stdout. |
 | `--prefix PREFIX` | Select a field namespace without its colon when multiple namespaces occur. |
 | `--reference URI=FILE` | Supply an offline external schema mapping; repeat as needed. |
-| `--resolve-external` | Fetch missing external HTTP(S) schema resources. |
+| `--resolve-external` | Compatibility flag; missing external HTTP(S) resources are always fetched automatically. |
 | `--include-validation` | Embed the complete schema and an offline extension `validate()` method. |
 | `--strict` | Treat generation warnings as errors. |
 | `--force` | Permit overwriting generated files. |

@@ -12,7 +12,7 @@ value classes following PySTAC Render conventions.
 
 ## Install and run
 
-Requires Python 3.10+.
+Requires Python 3.11+.
 
 ```bash
 python -m pip install -e '.[test]'
@@ -43,7 +43,7 @@ assert item.properties["view:off_nadir"] == 15.0
 ```
 
 Generated modules are lean by default: Themes, for example, requires only
-`pystac>=1.12,<2`, with no embedded schema or JSON Schema validator. Use PySTAC's
+`pystac>=1.15.2,<2`, with no embedded schema or JSON Schema validator. Use PySTAC's
 `item.validate()` for the registered schema; its normal resolver may fetch schemas.
 To retain standalone offline extension validation, generate with:
 
@@ -52,10 +52,10 @@ pystac-ext-generator schema.json --include-validation -o extension
 ```
 
 This adds the original (or bundled) `SCHEMA` and `extension.validate()` and requires
-`jsonschema>=4.23,<5`. Nested unions also require jsonschema and the embedded schema
+`jsonschema>=4.26.0,<5`. Nested unions also require jsonschema and the embedded schema
 when choosing the correct wrapper depends on schema validation, even without this
 flag. Wide nested factories use schema-generated typed keyword dictionaries and
-require `typing-extensions>=4.12,<5` on Python 3.10+. Generated modules do not import
+require `typing-extensions>=4.16.0,<5` on Python 3.11+. Generated modules do not import
 the generator, Click, Jinja2, or Ruff.
 
 Ruff formats emitted source and normalizes its imports during generation. The
@@ -95,10 +95,11 @@ pystac-ext-generator SCHEMA [OPTIONS]
   -o, --output DIRECTORY       Write a project directory (default: module on stdout)
   --prefix PREFIX        Select namespace, without the colon
   --reference URI=FILE   Repeat for offline external schema mappings
-  --resolve-external    Fetch and bundle external HTTP(S) schemas
+  --resolve-external    Compatibility flag; external fetching is automatic
   --include-validation  Embed an offline extension validator and its schema
   --strict              Fail on generation warnings
   --force               Allow overwriting generated files
+  --extension-version   Override the extension version inferred from $id
   --version
 ```
 
@@ -156,8 +157,10 @@ pystac-ext-generator tests/fixtures/storage.json \
 ```
 
 Relative external references resolve against the schema's canonical `$id`, not the
-local filename. Bundling preserves cyclic references, has a 100-document limit,
-and embeds external schemas. Referenced documents must use the same dialect.
+local filename. Bundling resolves application references eagerly and preserves
+cycles. Missing HTTP(S) resources are fetched automatically; `--resolve-external`
+is retained for compatibility. Application documents must use the same dialect.
+Standard meta-schema references remain URIs for jsonschema's offline registry.
 HTTP operations use a 30-second timeout. Use trusted schema sources.
 
 ## Nested value classes (0.2)
@@ -246,7 +249,8 @@ Path("my_extension.py").write_text(source)
 It follows `allOf`/`anyOf`/`oneOf`, common STAC double-negation asset patterns, and
 summary requirements. It does not turn unrelated unused definitions into fields.
 `models.py` builds the nested class graph and conversion plans.
-`bundle.py` makes external references local. `generator.py` builds the template
+`bundle.py` resolves application references and preserves standard meta-schema URIs.
+`dialects.py` identifies supported dialects and canonical standard resources. `generator.py` builds the template
 context and checks Python syntax. `templates/extension.py.j2` and `templates/models.py.j2` own generated code.
 
 ## Scope and deliberate limits
@@ -276,8 +280,9 @@ handwritten semantic helper in PySTAC**.
   their values; heterogeneous `patternProperties` maps remain raw and produce a warning.
   Tuple arrays retain raw members with a warning. Band-level STAC attachment helpers
   are not generated, though declared nested band record fields can become value classes.
-- Nested `$id` scopes, named-anchor references, `$dynamicRef`, `$recursiveRef`, and
-  mixed-dialect bundles are rejected. Normalize these before generation.
+- Application-defined named-anchor references, `$dynamicRef`, `$recursiveRef`, and
+  mixed-dialect bundles remain unsupported. Standard meta-schema references use
+  jsonschema's offline registry to retain their recursive/dynamic semantics.
 - The input must be the full extension schema. The optional embedded validator
   validates that complete document.
   Standalone field-definition fragments do not establish STAC applicability.
@@ -301,7 +306,7 @@ Vendored upstream schemas keep tests offline. View, File, Scientific, and bundle
 Storage, plus Render, have integration tests; Projection explicitly tests the diagnostic for
 unbundled external references. See `tests/fixtures/README.md` for provenance.
 
-GitHub Actions covers Python 3.10–3.14; tests run locally on Python 3.12.
+GitHub Actions covers Python 3.11–3.15; tests run locally on Python 3.12.
 
 ## License
 
