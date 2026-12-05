@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://terradue.github.io/pystac-ext-generator/how-to/generate-project/" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>Generate and test a project - PySTAC extension generator</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../../assets/_mkdocstrings.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Generate and test a project";
+        var mkdocs_page_input_path = "how-to/generate-project.md";
+        var mkdocs_page_url = "/pystac-ext-generator/how-to/generate-project/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> PySTAC extension generator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Tutorials</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../tutorials/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../tutorials/first-steps/">First steps</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">How-to guides</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/">Install</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Generate and test a project</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#run-the-generated-tests">Run the generated tests</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#regenerate-and-migrate-existing-commands">Regenerate and migrate existing commands</a>
+    </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../use-extension/">Use generated extensions</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../references/">Bundle external references</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../reference/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../reference/cli/">CLI</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../reference/fields/">Generated classes and fields</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../reference/api/">Python API</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Explanation</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../explanation/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../explanation/architecture/">Architecture</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">PySTAC extension generator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">How-to guides</li>
+      <li class="breadcrumb-item active">Generate and test a project</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/Terradue/pystac-ext-generator/edit/main/docs/how-to/generate-project.md">Edit on pystac-ext-generator</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <!--
+Copyright 2026 Terradue
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
+<h1 id="generate-and-test-an-extension-project">Generate and test an extension project<a class="headerlink" href="#generate-and-test-an-extension-project" title="Permanent link">&para;</a></h1>
+<p>Pass a directory to <code>--output</code>. From this repository checkout:</p>
+<div class="highlight"><pre><span></span><code>pystac-ext-generator<span class="w"> </span>tests/fixtures/view.json<span class="w"> </span>--output<span class="w"> </span>view-extension
+</code></pre></div>
+<p>This produces:</p>
+<div class="highlight"><pre><span></span><code>view-extension/
+├── src/pystac/extensions/
+│   ├── view.py
+│   ├── __about__.py
+│   └── py.typed
+└── tests/
+    └── test_view.py
+</code></pre></div>
+<p>The module filename uses the selected field namespace, normalized to a Python
+identifier. For schemas with unprefixed fields, it uses the schema title without
+<code>Extension</code>, converted to snake case. The class name still comes from the title.</p>
+<p><code>__about__.py</code> contains <code>__version__</code>, inferred from the <code>/vX.Y.Z/</code> segment in
+the schema's <code>$id</code>. For an unversioned schema URI, supply the version explicitly:</p>
+<div class="highlight"><pre><span></span><code>pystac-ext-generator<span class="w"> </span>schema.json<span class="w"> </span>--output<span class="w"> </span>my-extension<span class="w"> </span>--extension-version<span class="w"> </span><span class="m">1</span>.0.0
+</code></pre></div>
+<p>The version override changes package metadata; it does not change the schema URI
+used for registration. <code>py.typed</code> is an empty typing marker. Generation creates
+the requested source and test layout, but does not create packaging configuration
+or install the extension.</p>
+<h2 id="run-the-generated-tests">Run the generated tests<a class="headerlink" href="#run-the-generated-tests" title="Permanent link">&para;</a></h2>
+<p>Install pytest and the generated extension's runtime dependencies, then run:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>pytest<span class="w"> </span>pystac
+python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>view-extension/tests
+</code></pre></div>
+<p>Extensions using embedded validation or schema-dependent union decoding also
+require <code>jsonschema</code>; wide factories require <code>typing-extensions</code>.</p>
+<p>The tests load the generated source file directly, avoiding collisions with
+extensions already bundled with PySTAC. They check registration without duplicate
+URIs, explicit nulls, removal through setters and <code>clear()</code>, and rejection of
+unknown <code>apply()</code> arguments for supported STAC objects. These are accessor tests,
+not full schema-conformance tests. Add domain examples and validation assertions
+for your extension's specific constraints.</p>
+<h2 id="regenerate-and-migrate-existing-commands">Regenerate and migrate existing commands<a class="headerlink" href="#regenerate-and-migrate-existing-commands" title="Permanent link">&para;</a></h2>
+<p>Existing destination files are protected. Review local edits before using
+<code>--force</code>, which overwrites generated source, metadata, and tests:</p>
+<div class="highlight"><pre><span></span><code>pystac-ext-generator<span class="w"> </span>tests/fixtures/view.json<span class="w"> </span>--output<span class="w"> </span>view-extension<span class="w"> </span>--force
+</code></pre></div>
+<p>Unrelated files in the directory are preserved. Keep additional handwritten tests
+in separate files so regeneration does not overwrite them.</p>
+<p>Replace old commands such as <code>--output view_extension.py</code> with
+<code>--output view-extension</code>. Update imports to match the generated filename and your
+package setup. For a local script using <code>from view import ViewGeometryExtension</code>,
+set <code>PYTHONPATH=view-extension/src/pystac/extensions</code>.</p>
+<p>To retain single-module output, omit <code>--output</code> and redirect stdout:</p>
+<div class="highlight"><pre><span></span><code>pystac-ext-generator<span class="w"> </span>tests/fixtures/view.json<span class="w"> </span>&gt;<span class="w"> </span>view_extension.py
+</code></pre></div>
+<p>The Python API also retains <code>generate()</code> for module source and adds
+<a href="../../reference/api/#project-generation"><code>generate_project()</code></a> for all artifacts.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../install/" class="btn btn-neutral float-left" title="Install"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../use-extension/" class="btn btn-neutral float-right" title="Use generated extensions">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/Terradue/pystac-ext-generator" class="fa fa-code-fork" style="color: #fcfcfc"> pystac-ext-generator</a>
+        </span>
+    
+    
+      <span><a href="../install/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../use-extension/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>
