@@ -23,6 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add opt-in MkDocs generation with `--include-docs` and
+  `generate_project(include_docs=True)`, including schema-derived field and API
+  reference, tutorials, how-to guides, architecture notes, and `mkdocs.yaml`.
+
+## [0.2.0] - 2026-12-02
+
 ### Fixed
 
 - Resolve standard draft-07, 2019-09, and 2020-12 meta-schema and vocabulary
@@ -54,11 +62,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   version selection, and migration examples. Omitting `--output` still writes
   module source to stdout, and `generate()` retains its source-text API.
 
-## [1.0.0] - 2026-10-10
+## [0.1.0] - 2026-10-12
 
 ### Added
 
 - Initial project release.
 
-[Unreleased]: https://github.com/Terradue/pystac-ext-generator/compare/1.0.0...HEAD
-[1.0.0]: https://github.com/Terradue/pystac-ext-generator/releases/tag/1.0.0
+[Unreleased]: https://github.com/Terradue/pystac-ext-generator/compare/0.2.0...HEAD
+[0.2.0]: https://github.com/Terradue/pystac-ext-generator/compare/0.1.0...0.2.0
+[0.1.0]: https://github.com/Terradue/pystac-ext-generator/releases/tag/0.1.0
