@@ -319,3 +319,15 @@ For the direct imports above, add the generated `src/pystac/extensions`
 directory to `PYTHONPATH`. The Python `generate()` API still returns a single
 module; `generate_project()` returns all project files keyed by relative paths.
 Use `--extension-version` when the schema `$id` has no `/vX.Y.Z/` segment.
+
+Generate a MkDocs site alongside the extension with `--include-docs`:
+
+```bash
+pystac-ext-generator tests/fixtures/view.json -o view-extension --include-docs
+```
+
+This adds `mkdocs.yaml` and tutorials, how-to guides, schema-derived field and API
+reference, and architecture notes under `docs/`. See
+[documentation generation](docs/how-to/generate-project.md#generate-mkdocs-documentation)
+for build commands and overwrite behavior. The Python API accepts
+`generate_project(schema, include_docs=True)`.
