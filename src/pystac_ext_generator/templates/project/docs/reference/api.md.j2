@@ -1,0 +1,21 @@
+# Python API
+
+The API below is rendered from this project's local `{{ name }}.py` module.
+
+::: {{ name }}
+    options:
+      members:
+        - {{ class_name }}
+{% if 'summary' in targets %}
+        - Summaries{{ class_name }}
+{% endif %}
+{% for model in models %}
+        - {{ model.name }}
+{% endfor %}
+        - SCHEMA_URI
+        - FIELD_NAMES
+        - FIELD_TARGETS
+        - TARGETS
+      inherited_members: false
+      show_root_heading: true
+      show_signature_annotations: true

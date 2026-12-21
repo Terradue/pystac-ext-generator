@@ -1,0 +1,45 @@
+# Architecture
+
+The generated module binds schema-derived accessors to PySTAC metadata.
+`ext()` checks supported object types and extension registration. Registration
+uses the canonical schema URI, and owned objects require an attached owner.
+Global PySTAC hooks and migrations are not generated.
+
+## Storage
+
+Items and item asset definitions store fields in `properties`; Collections,
+Catalogs, Assets, and Links use `extra_fields` when supported by the schema.
+The [field reference](../reference/fields.md) lists this module's applicability.
+{% if 'asset' in targets %}
+
+Item-owned Assets fall back to Item properties for missing local fields.
+Explicit local null masks that fallback. Other owners do not supply fallback
+metadata.
+{% endif %}
+{% if models %}
+
+## Nested values
+
+Nested wrappers expose live dictionaries through typed properties, `create()`,
+`from_dict()`, and `to_dict()`. Changing a wrapped member updates its backing
+JSON. List and map containers are reconstructed views: assign a changed
+container back to persist added or removed entries.
+
+Assignments serialize generated objects to plain JSON and copy them. Later
+changes to the assigned wrapper do not alter the stored copy. `create()` omits
+unspecified optional members and preserves explicit `None` as null; setters
+and `apply()` treat `None` as removal.
+{% endif %}
+
+## Schema constraints
+
+Accessor availability is not proof that a combination of values satisfies the
+schema. Validation remains necessary for required fields, conditional branches,
+and value constraints. Generation warnings identify approximations.
+
+## Regeneration
+
+Regenerate with `--include-docs` to update these pages alongside the module.
+Existing generated paths are protected unless `--force` is supplied. That flag
+also replaces generated documentation and `mkdocs.yaml`. Keep custom pages in
+separate files and review configuration changes before regenerating.

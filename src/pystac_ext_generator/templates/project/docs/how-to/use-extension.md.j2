@@ -1,0 +1,43 @@
+# Work with extension metadata
+
+Import `{{ class_name }}` from `{{ name }}` as described in
+[Install](install.md). Pass a supported object to
+`{{ class_name }}.ext(obj, add_if_missing=True)` to register and wrap it.
+See [First steps](../tutorials/first-steps.md) for object construction.
+
+## Partial updates
+
+Use the Python property names in the [field reference](../reference/fields.md).
+`extension.apply(**values)` updates supplied names and preserves omitted fields.
+Unknown names raise `TypeError`; fields unsupported on the wrapped target raise
+`pystac.ExtensionTypeError`. These checks happen before mutation.
+
+Setters and `apply()` remove fields assigned `None`. Use `clear(name)` to remove
+a field, or `set_null(name)` to store explicit JSON null. These methods take
+Python property names and raise `KeyError` for unknown names. Explicit null
+may violate the schema. Getters return `None` for missing or null values.
+
+{% if 'summary' in targets %}
+## Collection summaries
+
+`{{ class_name }}.summaries(collection, add_if_missing=True)` wraps only
+fields marked `summary` in the reference. Assign lists, `pystac.RangeSummary`
+objects, JSON Schema dictionaries, or `None` to summary properties.
+Assignments replace the previous representation; `None` removes it.
+The helper neither computes summaries from Items nor provides `apply()`.
+
+{% endif %}
+## Validate metadata
+
+Setters do not enforce the complete schema.
+{% if include_validation %}
+This module includes `extension.validate()` for offline validation against the
+embedded extension schema. Owned objects are validated through their owner.
+STAC core validation is separate: call `owner.validate()` when needed.
+{% else %}
+This module has no public extension `validate()` method. Use the owning STAC
+object's `validate()` method, or regenerate with `--include-validation` to
+include an offline extension validator. PySTAC validation may fetch schemas.
+{% endif %}
+Validation enforces required fields and conditional constraints that the
+accessor API alone cannot express. Validate a complete owning STAC object.
