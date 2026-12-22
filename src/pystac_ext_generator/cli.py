@@ -53,6 +53,9 @@ from .schema import SchemaError
 @click.option(
     "--include-validation", is_flag=True, help="Embed the schema and an offline validate() method."
 )
+@click.option(
+    "--include-docs", is_flag=True, help="Generate MkDocs pages and config; requires --output."
+)
 @click.option("--extension-version", help="Extension version; defaults to the version in $id.")
 @click.option("--force", is_flag=True, help="Overwrite existing generated files.")
 @click.option("--strict", is_flag=True, help="Treat generation warnings as errors.")
@@ -66,10 +69,13 @@ def main(
     references: tuple[str, ...],
     resolve_external: bool,
     include_validation: bool,
+    include_docs: bool,
     force: bool,
     strict: bool,
 ) -> None:
     """Generate a PySTAC extension from a JSON SCHEMA file, HTTP(S) URL, or - (stdin)."""
+    if include_docs and output is None:
+        raise click.UsageError("--include-docs requires --output")
     del resolve_external  # Retained for CLI compatibility; resolution is always eager.
     try:
         document = _read_schema(schema)
@@ -81,6 +87,7 @@ def main(
                 include_validation=include_validation,
                 documents=documents,
                 extension_version=extension_version,
+                include_docs=include_docs,
             )
         else:
             source, warnings = generate(

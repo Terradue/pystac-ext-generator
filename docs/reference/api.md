@@ -49,7 +49,8 @@ validation or nested union decoding requires it.
 `generate_project()` returns `(files, warnings)`, where `files` maps relative
 `Path` objects to UTF-8 source text (or an empty string for `py.typed`). It does
 not write files. It accepts the same schema options as `generate()`, plus
-`extension_version` to override the version inferred from the schema URI.
+`extension_version` to override the version inferred from the schema URI and
+`include_docs=True` to include `mkdocs.yaml` and pages under `docs/` (default: false).
 
 ```python
 from pystac_ext_generator import generate_project

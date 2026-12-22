@@ -1,0 +1,53 @@
+# Register and serialize an extension
+
+Follow [Install](../how-to/install.md) first, then run this example from the
+project root with the documented `PYTHONPATH` setting.
+
+```python
+from datetime import datetime, timezone
+
+import pystac
+from {{ name }} import {{ class_name }}
+
+{% set target = 'item' if 'item' in targets else target_types[0][1] %}
+{% if target in ['collection', 'item_asset'] %}
+owner = pystac.Collection(
+    "example", "Extension example",
+    pystac.Extent(
+        pystac.SpatialExtent([-180, -90, 180, 90]),
+        pystac.TemporalExtent([[datetime(2026, 1, 1, tzinfo=timezone.utc), None]]),
+    ),
+)
+{% elif target == 'catalog' %}
+owner = pystac.Catalog("example", "Extension example")
+{% else %}
+owner = pystac.Item(
+    "example", None, None, datetime(2026, 1, 1, tzinfo=timezone.utc), {},
+)
+{% endif %}
+{% if target == 'asset' %}
+obj = pystac.Asset("https://example.org/data.tif")
+owner.add_asset("data", obj)
+{% elif target == 'item_asset' %}
+obj = pystac.ItemAssetDefinition({"title": "Data"})
+obj.set_owner(owner)
+{% elif target == 'link' %}
+obj = pystac.Link("related", "https://example.org/related.json")
+owner.add_link(obj)
+{% else %}
+obj = owner
+{% endif %}
+{% if targets == ['summary'] %}
+extension = {{ class_name }}.summaries(owner, add_if_missing=True)
+{% else %}
+extension = {{ class_name }}.ext(obj, add_if_missing=True)
+{% endif %}
+assert {{ class_name }}.has_extension(owner)
+serialized = owner.to_dict()
+assert {{ class_name }}.get_schema_uri() in serialized["stac_extensions"]
+```
+
+This example demonstrates registration, not a schema-valid domain record.
+Populate the [applicable fields](../reference/fields.md) with values satisfying
+the source schema before validation. Serialization does not validate metadata.
+Owned objects register the schema on their owner.

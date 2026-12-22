@@ -1,0 +1,37 @@
+# Generated documentation configuration; review before publishing.
+site_name: {{ (class_name ~ ' documentation')|tojson }}
+docs_dir: docs
+site_dir: site
+nav:
+  - Home: index.md
+  - Tutorials:
+      - Overview: tutorials/index.md
+      - First steps: tutorials/first-steps.md
+  - How-to guides:
+      - Overview: how-to/index.md
+      - Install: how-to/install.md
+      - Use the extension: how-to/use-extension.md
+  - Reference:
+      - Overview: reference/index.md
+      - Fields: reference/fields.md
+      - Python API: reference/api.md
+  - Explanation:
+      - Overview: explanation/index.md
+      - Architecture: explanation/architecture.md
+theme:
+  name: readthedocs
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src/pystac/extensions]
+          options:
+            docstring_style: google
+            show_source: true
+markdown_extensions:
+  - tables
+  - fenced_code
+  - admonition
+  - toc:
+      permalink: true

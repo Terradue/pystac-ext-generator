@@ -1,0 +1,34 @@
+# Install and build
+
+Use Python 3.11 or newer. From the generated project root, install the runtime dependencies:
+
+```bash
+python -m pip install pystac jsonschema typing-extensions
+```
+
+This generator supplies source and tests, without packaging metadata.
+For local scripts, expose the source directory:
+
+```bash
+export PYTHONPATH="$PWD/src/pystac/extensions${PYTHONPATH:+:$PYTHONPATH}"
+```
+
+Examples import `{{ class_name }}` directly from `{{ name }}` so the local
+module can be used without installing a package into PySTAC's namespace.
+Adapt imports to your packaging configuration when distributing the extension.
+
+Install the documentation tools and preview the site:
+
+```bash
+python -m pip install mkdocs 'mkdocstrings[python]>=1.0.7'
+python -m mkdocs serve
+```
+
+Build static HTML under `site/`:
+
+```bash
+python -m mkdocs build --strict
+```
+
+The API renderer reads the local source under `src/pystac/extensions`.
+Set your repository and deployment URLs in `mkdocs.yaml` before publishing.

@@ -1,0 +1,43 @@
+# Fields
+
+Canonical schema: {{ uri|markdown }}.
+
+Targets are inferred from schema locations. `summary` denotes Collection
+summaries, accessed through `summaries()` rather than ordinary field accessors.
+`item_asset` denotes item asset definitions. Each field can only be accessed
+on the targets listed for it.
+
+| STAC field | Python property | Value type | Targets | Description |
+| --- | --- | --- | --- | --- |
+{% for field in fields %}
+| {{ field.key|markdown }} | {{ field.name|markdown }} | {{ field.annotation|markdown }} | {{ field.targets|sort|join(', ') }} | {{ field.description|markdown }} |
+{% endfor %}
+
+Value types describe populated values. Getters also return `None` for absent
+values or explicit null; that does not imply the schema permits null or omission.
+Required fields and conditional constraints are enforced by schema validation.
+Dates remain strings. See [update semantics](../how-to/use-extension.md).
+{% if models %}
+
+## Nested value classes
+
+{% for model in models %}
+### {{ model.name }}
+
+| JSON member | Python property | Value type | Required by factory | Description |
+| --- | --- | --- | --- | --- |
+{% for member in model.members %}
+| {{ member.key|markdown }} | {{ member.name|markdown }} | {{ member.annotation|markdown }} | {{ 'Yes' if member.required else 'No' }} | {{ member.description|markdown }} |
+{% endfor %}
+
+{% endfor %}
+Factories enforce unconditional required arguments, not all schema constraints.
+{% endif %}
+{% if warnings %}
+
+## Generation warnings
+
+{% for warning in warnings %}
+- {{ warning|markdown }}
+{% endfor %}
+{% endif %}

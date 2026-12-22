@@ -69,6 +69,31 @@ unknown `apply()` arguments for supported STAC objects. These are accessor tests
 not full schema-conformance tests. Add domain examples and validation assertions
 for your extension's specific constraints.
 
+## Generate MkDocs documentation
+
+Add `--include-docs` to generate `mkdocs.yaml` and a `docs/` tree with tutorials,
+how-to guides, field and Python API reference, and architecture notes:
+
+```bash
+pystac-ext-generator tests/fixtures/view.json --output view-extension --include-docs
+cd view-extension
+python -m pip install mkdocs 'mkdocstrings[python]>=1.0.7' pystac jsonschema typing-extensions
+python -m mkdocs build --strict
+python -m mkdocs serve
+```
+
+Field names, types, descriptions, target applicability, nested classes, and
+validation guidance come from the same metadata used for the Python module.
+The API renderer reads the generated source directly, without requiring package
+installation. Tutorials demonstrate registration; add schema-valid domain examples
+before publishing. Configure deployment and repository URLs in `mkdocs.yaml`.
+
+Documentation generation is opt-in and requires `--output`. Existing docs and
+configuration are protected by the same collision checks as source files.
+`--force --include-docs` replaces generated pages and configuration; custom files
+at other paths are preserved. Omit `--include-docs` to leave documentation alone.
+The Python equivalent is `generate_project(schema, include_docs=True)`.
+
 ## Regenerate and migrate existing commands
 
 Existing destination files are protected. Review local edits before using

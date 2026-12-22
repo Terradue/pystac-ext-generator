@@ -15,9 +15,16 @@
 version: '3'
 
 includes:
+  gitub: https://raw.githubusercontent.com/Terradue/taskfile-utils/refs/heads/main/github.yaml
+  python: https://raw.githubusercontent.com/Terradue/taskfile-utils/refs/heads/main/python.yaml
   quality: https://raw.githubusercontent.com/Terradue/taskfile-utils/refs/heads/main/quality.yaml
 
 tasks:
+
+  update_deps:
+    cmds:
+    - task: gitub:update_actions
+    - task: python:update_dependencies
 
   default:
     cmds:

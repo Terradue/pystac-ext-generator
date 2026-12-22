@@ -29,6 +29,7 @@ pystac-ext-generator [OPTIONS] SCHEMA
 | `--reference URI=FILE` | Supply an offline external schema mapping; repeat as needed. |
 | `--resolve-external` | Compatibility flag; missing external HTTP(S) resources are always fetched automatically. |
 | `--include-validation` | Embed the complete schema and an offline extension `validate()` method. |
+| `--include-docs` | Generate `mkdocs.yaml` and pages under `docs/`; requires `--output`. |
 | `--strict` | Treat generation warnings as errors. |
 | `--force` | Permit overwriting generated files. |
 | `--extension-version VERSION` | Override the extension version inferred from a `/vX.Y.Z/` segment in `$id`; required for unversioned identifiers. |

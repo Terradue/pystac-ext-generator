@@ -50,6 +50,7 @@ class _RenderedExtension:
     tests: str
     name: str
     uri: str
+    documentation: dict[Path, str]
 
 
 def generate(
@@ -88,8 +89,9 @@ def generate_project(
     include_validation: bool = False,
     documents: Mapping[str, dict[str, Any]] | None = None,
     extension_version: str | None = None,
+    include_docs: bool = False,
 ) -> tuple[dict[Path, str], list[str]]:
-    """Render extension source, version metadata, a typing marker, and pytest tests.
+    """Render extension source, metadata, tests, and optional MkDocs documentation.
 
     Args:
         document: Extension JSON Schema, including its title and canonical $id.
@@ -97,6 +99,7 @@ def generate_project(
         include_validation: Include an offline validation method in the extension.
         documents: Offline external schema resources.
         extension_version: Override the version inferred from a /vX.Y.Z/ URI segment.
+        include_docs: Include mkdocs.yaml and schema-derived pages under docs/.
 
     Returns:
         Files keyed by paths relative to the project root, and generation warnings.
@@ -106,7 +109,11 @@ def generate_project(
         SchemaError: If generation fails or no extension version can be determined.
     """
     rendered, warnings = _render(
-        document, prefix=prefix, include_validation=include_validation, documents=documents
+        document,
+        prefix=prefix,
+        include_validation=include_validation,
+        documents=documents,
+        include_docs=include_docs,
     )
     version = extension_version
     if version is None:
@@ -123,6 +130,7 @@ def generate_project(
         ),
         package / "py.typed": "",
         Path("tests") / f"test_{name}.py": rendered.tests,
+        **rendered.documentation,
     }, warnings
 
 
@@ -132,6 +140,7 @@ def _render(
     prefix: str | None,
     include_validation: bool,
     documents: Mapping[str, dict[str, Any]] | None,
+    include_docs: bool = False,
 ) -> tuple[_RenderedExtension, list[str]]:
     """Render source and tests from the same resolved schema and field metadata."""
     document = bundle(document, documents=documents, fetch=fetch_http)
@@ -155,6 +164,7 @@ def _render(
         lstrip_blocks=True,
     )
     env.filters["py"] = repr
+    env.filters["markdown"] = _markdown_text
     env.filters["optional"] = lambda value: _annotation_union(value, "None")
     env.filters["update_type"] = lambda value: _annotation_union(value, "_Unset", "None")
     env.filters["create_type"] = lambda value: _annotation_union(value, "_Unset")
@@ -195,8 +205,45 @@ def _render(
         target_types=_target_types(fields),
     )
     return _RenderedExtension(
-        source=_format_source(source), tests=_format_source(tests), name=name, uri=uri
+        source=_format_source(source),
+        tests=_format_source(tests),
+        name=name,
+        uri=uri,
+        documentation={
+            Path(template.removeprefix("project/").removesuffix(".j2")): env.get_template(
+                template
+            ).render(
+                name=name,
+                class_name=class_name,
+                uri=uri,
+                fields=fields,
+                models=builder.models,
+                include_validation=include_validation,
+                target_types=_target_types(fields),
+                targets=sorted(set().union(*(field.targets for field in fields))),
+                warnings=sorted(schema.warnings),
+            )
+            for template in env.list_templates()
+            if include_docs and template.startswith("project/")
+        },
     ), sorted(schema.warnings)
+
+
+def _markdown_text(value: str) -> str:
+    """Escape schema text for literal Markdown table cells and inline labels."""
+    return " ".join(
+        value.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("|", "&#124;")
+        .replace("`", "&#96;")
+        .replace("[", "&#91;")
+        .replace("]", "&#93;")
+        .replace("*", "&#42;")
+        .replace("_", "&#95;")
+        .replace("\\", "&#92;")
+        .split()
+    )
 
 
 def _validate_document(document: dict[str, Any]) -> None:
